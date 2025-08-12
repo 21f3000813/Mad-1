@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}View Parking Spots - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3 col-lg-2 sidebar p-0">
+            <div class="p-3">
+                <h5 class="text-white mb-3">
+                    <i class="fas fa-user-shield me-2"></i>Admin Panel
+                </h5>
+                <nav class="nav flex-column">
+                    <a class="nav-link" href="{{ url_for('admin.dashboard') }}">
+                        <i class="fas fa-tachometer-alt"></i>Dashboard
+                    </a>
+                    <a class="nav-link" href="{{ url_for('admin.manage_lots') }}">
+                        <i class="fas fa-building"></i>Manage Lots
+                    </a>
+                    <a class="nav-link active" href="{{ url_for('admin.view_spots') }}">
+                        <i class="fas fa-car"></i>View Spots
+                    </a>
+                </nav>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-md-9 col-lg-10">
+            <div class="p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-car me-2 text-primary"></i>View Parking Spots</h2>
+                </div>
+                
+                <!-- Filter by Lot -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form method="GET" class="row g-3">
+                            <div class="col-md-4">
+                                <label for="lot_id" class="form-label">Filter by Parking Lot</label>
+                                <select class="form-select" id="lot_id" name="lot_id" onchange="this.form.submit()">
+                                    <option value="">All Parking Lots</option>
+                                    {% for lot in lots %}
+                                    <option value="{{ lot.id }}" {% if selected_lot and selected_lot.id == lot.id %}selected{% endif %}>
+                                        {{ lot.prime_location_name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% if selected_lot %}
+                            <div class="col-md-8">
+                                <div class="d-flex align-items-end h-100">
+                                    <div class="badge bg-info fs-6">
+                                        {{ selected_lot.prime_location_name }} - 
+                                        {{ selected_lot.get_available_spots_count() }}/{{ selected_lot.maximum_number_of_spots }} Available
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Spots Grid -->
+                {% if spots %}
+                <div class="row">
+                    {% for spot in spots %}
+                    <div class="col-md-6 col-lg-3 mb-3">
+                        <div class="card h-100 {% if spot.status == 'O' %}border-danger{% else %}border-success{% endif %}">
+                            <div class="card-header {% if spot.status == 'O' %}bg-danger text-white{% else %}bg-success text-white{% endif %}">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">{{ spot.spot_number }}</h6>
+                                    <span class="badge {% if spot.status == 'O' %}bg-light text-dark{% else %}bg-light text-dark{% endif %}">
+                                        {{ 'Occupied' if spot.status == 'O' else 'Available' }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">
+                                    <i class="fas fa-building me-2"></i>
+                                    <strong>{{ spot.lot.prime_location_name }}</strong>
+                                </p>
+                                <p class="card-text">
+                                    <i class="fas fa-money-bill-wave me-2"></i>
+                                    ₹{{ spot.lot.price }}/hour
+                                </p>
+                                
+                                {% if spot.status == 'O' %}
+                                    {% set current_booking = spot.get_current_booking() %}
+                                    {% if current_booking %}
+                                    <hr>
+                                    <h6 class="text-danger">Current Booking:</h6>
+                                    <p class="card-text small">
+                                        <i class="fas fa-user me-2"></i>{{ current_booking.user.username }}<br>
+                                        <i class="fas fa-car me-2"></i>{{ current_booking.vehicle_number }}<br>
+                                        <i class="fas fa-clock me-2"></i>{{ current_booking.parking_timestamp.strftime('%Y-%m-%d %H:%M') }}<br>
+                                        <i class="fas fa-hourglass-half me-2"></i>{{ current_booking.get_duration() }}
+                                    </p>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <!-- Summary -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Summary</h5>
+                                <div class="row text-center">
+                                    <div class="col-md-3">
+                                        <div class="h3 text-primary">{{ spots|length }}</div>
+                                        <div class="text-muted">Total Spots</div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="h3 text-success">{{ spots|selectattr("status", "equalto", "A")|list|length }}</div>
+                                        <div class="text-muted">Available</div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="h3 text-danger">{{ spots|selectattr("status", "equalto", "O")|list|length }}</div>
+                                        <div class="text-muted">Occupied</div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="h3 text-info">
+                                            {% if spots|length > 0 %}
+                                                {{ "%.1f"|format((spots|selectattr("status", "equalto", "O")|list|length / spots|length * 100)) }}%
+                                            {% else %}
+                                                0%
+                                            {% endif %}
+                                        </div>
+                                        <div class="text-muted">Occupancy Rate</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-car fa-5x text-muted mb-3"></i>
+                    <h4 class="text-muted">No Parking Spots Found</h4>
+                    <p class="text-muted">
+                        {% if selected_lot %}
+                            This parking lot doesn't have any spots yet.
+                        {% else %}
+                            Create parking lots to see spots here.
+                        {% endif %}
+                    </p>
+                    <a href="{{ url_for('admin.manage_lots') }}" class="btn btn-primary">
+                        <i class="fas fa-building me-2"></i>Manage Parking Lots
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

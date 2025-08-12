@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Vehicle Parking App{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3 col-lg-2 sidebar p-0">
+            <div class="p-3">
+                <h5 class="text-white mb-3">
+                    <i class="fas fa-user-shield me-2"></i>Admin Panel
+                </h5>
+                <nav class="nav flex-column">
+                    <a class="nav-link active" href="{{ url_for('admin.dashboard') }}">
+                        <i class="fas fa-tachometer-alt"></i>Dashboard
+                    </a>
+                    <a class="nav-link" href="{{ url_for('admin.manage_lots') }}">
+                        <i class="fas fa-building"></i>Manage Lots
+                    </a>
+                    <a class="nav-link" href="{{ url_for('admin.view_spots') }}">
+                        <i class="fas fa-car"></i>View Spots
+                    </a>
+                </nav>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-md-9 col-lg-10">
+            <div class="p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-tachometer-alt me-2 text-primary"></i>Admin Dashboard</h2>
+                    <span class="badge bg-primary fs-6">Welcome, {{ current_user.username }}!</span>
+                </div>
+                
+                <!-- Statistics Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-3 mb-3">
+                        <div class="card stats-card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-building fa-2x text-primary mb-2"></i>
+                                <h3 class="card-title">{{ total_lots }}</h3>
+                                <p class="card-text text-muted">Total Parking Lots</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stats-card success">
+                            <div class="card-body text-center">
+                                <i class="fas fa-car fa-2x text-success mb-2"></i>
+                                <h3 class="card-title">{{ available_spots }}</h3>
+                                <p class="card-text text-muted">Available Spots</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stats-card danger">
+                            <div class="card-body text-center">
+                                <i class="fas fa-car fa-2x text-danger mb-2"></i>
+                                <h3 class="card-title">{{ occupied_spots }}</h3>
+                                <p class="card-text text-muted">Occupied Spots</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="card stats-card warning">
+                            <div class="card-body text-center">
+                                <i class="fas fa-users fa-2x text-warning mb-2"></i>
+                                <h3 class="card-title">{{ total_users }}</h3>
+                                <p class="card-text text-muted">Total Users</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Charts Row -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Spot Status Overview</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="spotStatusChart" width="400" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Parking Lots Occupancy</h5>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="lotsChart" width="400" height="300"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Recent Bookings -->
+                <div class="row">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Recent Bookings</h5>
+                            </div>
+                            <div class="card-body">
+                                {% if recent_bookings %}
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead>
+                                                <tr>
+                                                    <th>User</th>
+                                                    <th>Vehicle</th>
+                                                    <th>Spot</th>
+                                                    <th>Location</th>
+                                                    <th>Parked At</th>
+                                                    <th>Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for booking in recent_bookings %}
+                                                <tr>
+                                                    <td>{{ booking.user.username }}</td>
+                                                    <td>{{ booking.vehicle_number }}</td>
+                                                    <td>{{ booking.spot.spot_number }}</td>
+                                                    <td>{{ booking.spot.lot.prime_location_name }}</td>
+                                                    <td>{{ booking.parking_timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td>
+                                                        {% if booking.leaving_timestamp %}
+                                                            <span class="status-badge status-available">Completed</span>
+                                                        {% else %}
+                                                            <span class="status-badge status-occupied">Active</span>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <div class="text-center py-4">
+                                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                                        <p class="text-muted">No recent bookings found.</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Spot Status Pie Chart
+    const spotCtx = document.getElementById('spotStatusChart').getContext('2d');
+    new Chart(spotCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Available', 'Occupied'],
+            datasets: [{
+                data: [{{ available_spots }}, {{ occupied_spots }}],
+                backgroundColor: ['#27ae60', '#e74c3c'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+    // Fetch lots data for the chart
+    fetch('/admin/api/dashboard-data')
+        .then(response => response.json())
+        .then(data => {
+            const lotsCtx = document.getElementById('lotsChart').getContext('2d');
+            new Chart(lotsCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.lots.map(lot => lot.name),
+                    datasets: [{
+                        label: 'Available',
+                        data: data.lots.map(lot => lot.available),
+                        backgroundColor: '#27ae60'
+                    }, {
+                        label: 'Occupied',
+                        data: data.lots.map(lot => lot.occupied),
+                        backgroundColor: '#e74c3c'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        });
+</script>
+{% endblock %}
